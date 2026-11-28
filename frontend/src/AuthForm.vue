@@ -4,6 +4,7 @@ import { computed, nextTick, ref } from 'vue'
 const props = defineProps({
   registering: Boolean,
 })
+const emit = defineEmits(['login'])
 
 const form = ref(null)
 const account = ref('')
@@ -36,7 +37,7 @@ async function submitForm() {
   if (props.registering) {
     submitMessage.value = '表单校验通过。注册服务尚未接入。'
   } else {
-    submitMessage.value = '登录表单校验通过。'
+    emit('login', account.value.trim())
   }
 }
 </script>

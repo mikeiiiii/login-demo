@@ -1,29 +1,74 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import AuthForm from './AuthForm.vue'
+import WorkspaceHome from './WorkspaceHome.vue'
 
 const registerHash = '#/register'
 const loginHash = '#/login'
+const homeHash = '#/home'
+const demoAccountKey = 'qishan-demo-account'
+
+function readDemoAccount() {
+  try {
+    return window.sessionStorage.getItem(demoAccountKey) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+const demoAccount = ref(readDemoAccount())
 const currentHash = ref(window.location.hash)
 const registering = computed(() => currentHash.value === registerHash)
 const heading = ref(null)
-const pageTitle = computed(() => registering.value ? '注册' : '登录')
+const pageTitle = computed(() => {
+  if (demoAccount.value) return '首页'
+  return registering.value ? '注册' : '登录'
+})
 
 function syncPage() {
-  currentHash.value = window.location.hash
+  const requestedHash = window.location.hash
+  let nextHash = requestedHash
+  if (demoAccount.value) {
+    nextHash = homeHash
+  } else if (requestedHash === homeHash) {
+    nextHash = loginHash
+  }
+
+  currentHash.value = nextHash
+  if (requestedHash !== nextHash) window.location.replace(nextHash)
 }
 
+function setDemoAccount(account) {
+  demoAccount.value = account
+  try {
+    if (account) {
+      window.sessionStorage.setItem(demoAccountKey, account)
+    } else {
+      window.sessionStorage.removeItem(demoAccountKey)
+    }
+  } catch {
+    // The demo can still use in-memory state when storage is unavailable.
+  }
+  syncPage()
+}
+
+syncPage()
 onMounted(() => window.addEventListener('hashchange', syncPage))
 onUnmounted(() => window.removeEventListener('hashchange', syncPage))
 
 watch(pageTitle, (title, previousTitle) => {
-  document.title = title + ' · 栖山工作台'
-  if (previousTitle) heading.value?.focus()
+  document.title = `${title} · 栖山工作台`
+  if (!previousTitle) return
+
+  const pageHeading = demoAccount.value ? document.getElementById('workspace-heading') : heading.value
+  pageHeading?.focus()
 }, { immediate: true, flush: 'post' })
 </script>
 
 <template>
-  <main class="login-page">
+  <WorkspaceHome v-if="demoAccount" :account="demoAccount" @logout="setDemoAccount('')" />
+
+  <main v-else class="login-page">
     <div class="login-layout">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">
@@ -37,7 +82,7 @@ watch(pageTitle, (title, previousTitle) => {
 
       <section class="auth-panel" aria-labelledby="auth-heading">
         <h1 id="auth-heading" ref="heading" tabindex="-1">{{ pageTitle }}</h1>
-        <AuthForm :key="pageTitle" :registering="registering" />
+        <AuthForm :key="pageTitle" :registering="registering" @login="setDemoAccount" />
         <p v-if="registering" class="form-navigation">
           已有账号？<a :href="loginHash">返回登录</a>
         </p>
@@ -47,7 +92,7 @@ watch(pageTitle, (title, previousTitle) => {
       </section>
 
       <p class="page-status">
-        前端演示
+        {{ registering ? '前端演示' : '演示登录：填写任意账号和密码即可进入首页。' }}
       </p>
     </div>
   </main>
