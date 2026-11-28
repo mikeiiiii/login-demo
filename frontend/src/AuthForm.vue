@@ -1,27 +1,43 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue'
 
+const props = defineProps({
+  registering: Boolean,
+})
+
 const form = ref(null)
 const account = ref('')
 const password = ref('')
+const confirmation = ref('')
 const passwordVisible = ref(false)
 const submitted = ref(false)
 const submitMessage = ref('')
 
 const accountInvalid = computed(() => submitted.value && !account.value.trim())
 const passwordInvalid = computed(() => submitted.value && !password.value)
+const confirmationError = computed(() => {
+  if (!props.registering || !submitted.value) return ''
+  if (!confirmation.value) return '请再次输入密码。'
+  if (confirmation.value !== password.value) return '两次输入的密码不一致。'
+  return ''
+})
+const action = computed(() => props.registering ? '注册' : '登录')
 
 async function submitForm() {
   submitted.value = true
   submitMessage.value = ''
 
-  if (accountInvalid.value || passwordInvalid.value) {
+  if (accountInvalid.value || passwordInvalid.value || confirmationError.value) {
     await nextTick()
     form.value?.querySelector('input[aria-invalid="true"]')?.focus()
     return
   }
 
-  submitMessage.value = '登录表单校验通过。'
+  if (props.registering) {
+    submitMessage.value = '表单校验通过。注册服务尚未接入。'
+  } else {
+    submitMessage.value = '登录表单校验通过。'
+  }
 }
 </script>
 
@@ -53,7 +69,7 @@ async function submitForm() {
           v-model="password"
           name="password"
           :type="passwordVisible ? 'text' : 'password'"
-          autocomplete="current-password"
+          :autocomplete="registering ? 'new-password' : 'current-password'"
           autocapitalize="none"
           spellcheck="false"
           placeholder="请输入密码"
@@ -74,8 +90,24 @@ async function submitForm() {
       <p v-if="passwordInvalid" id="password-error" class="field-error">请输入密码。</p>
     </div>
 
+    <div v-if="registering" class="field">
+      <label for="password-confirmation">确认密码</label>
+      <input
+        id="password-confirmation"
+        v-model="confirmation"
+        name="password-confirmation"
+        type="password"
+        autocomplete="new-password"
+        placeholder="请再次输入密码"
+        required
+        :aria-invalid="Boolean(confirmationError) || undefined"
+        :aria-describedby="confirmationError ? 'confirmation-error' : undefined"
+      >
+      <p v-if="confirmationError" id="confirmation-error" class="field-error">{{ confirmationError }}</p>
+    </div>
+
     <div class="form-actions">
-      <button class="submit-button" type="submit">登录</button>
+      <button class="submit-button" type="submit">{{ action }}</button>
       <p class="submit-feedback" role="status">{{ submitMessage }}</p>
     </div>
   </form>

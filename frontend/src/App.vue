@@ -1,5 +1,25 @@
 <script setup>
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import AuthForm from './AuthForm.vue'
+
+const registerHash = '#/register'
+const loginHash = '#/login'
+const currentHash = ref(window.location.hash)
+const registering = computed(() => currentHash.value === registerHash)
+const heading = ref(null)
+const pageTitle = computed(() => registering.value ? '注册' : '登录')
+
+function syncPage() {
+  currentHash.value = window.location.hash
+}
+
+onMounted(() => window.addEventListener('hashchange', syncPage))
+onUnmounted(() => window.removeEventListener('hashchange', syncPage))
+
+watch(pageTitle, (title, previousTitle) => {
+  document.title = title + ' · 栖山工作台'
+  if (previousTitle) heading.value?.focus()
+}, { immediate: true, flush: 'post' })
 </script>
 
 <template>
@@ -16,8 +36,14 @@ import AuthForm from './AuthForm.vue'
       </div>
 
       <section class="auth-panel" aria-labelledby="auth-heading">
-        <h1 id="auth-heading">登录</h1>
-        <AuthForm />
+        <h1 id="auth-heading" ref="heading" tabindex="-1">{{ pageTitle }}</h1>
+        <AuthForm :key="pageTitle" :registering="registering" />
+        <p v-if="registering" class="form-navigation">
+          已有账号？<a :href="loginHash">返回登录</a>
+        </p>
+        <p v-else class="form-navigation">
+          还没有账号？<a :href="registerHash">立即注册</a>
+        </p>
       </section>
 
       <p class="page-status">
@@ -261,6 +287,20 @@ button {
   margin: 18px 0 0;
   color: #626f85;
   text-align: center;
+}
+
+.form-navigation {
+  margin: 20px 0 0;
+  color: #626f85;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.form-navigation a {
+  color: #3557c7;
+  font-weight: 600;
+  text-underline-offset: 3px;
 }
 
 @media (max-width: 420px) {
