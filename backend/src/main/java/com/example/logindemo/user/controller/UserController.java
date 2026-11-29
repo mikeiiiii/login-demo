@@ -1,10 +1,12 @@
 package com.example.logindemo.user.controller;
 
+import com.example.logindemo.user.entity.dto.UserDto;
 import com.example.logindemo.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -24,8 +26,8 @@ public class UserController {
 
     @Operation(summary = "新增用户")
     @PostMapping("/add")
-    public String saveUser(String username, String password) {
-        userService.saveUser(username, password);
+    public String saveUser(@RequestBody UserDto dto) {
+        userService.saveUser(dto);
         return "注册成功";
     }
 }
