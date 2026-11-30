@@ -12,6 +12,7 @@ const password = ref('')
 const confirmation = ref('')
 const passwordVisible = ref(false)
 const submitted = ref(false)
+const submitting = ref(false)
 const submitMessage = ref('')
 
 const accountInvalid = computed(() => submitted.value && !account.value.trim())
@@ -25,6 +26,8 @@ const confirmationError = computed(() => {
 const action = computed(() => props.registering ? '注册' : '登录')
 
 async function submitForm() {
+  if (submitting.value) return
+
   submitted.value = true
   submitMessage.value = ''
 
@@ -34,16 +37,45 @@ async function submitForm() {
     return
   }
 
-  if (props.registering) {
-    submitMessage.value = '表单校验通过。注册服务尚未接入。'
-  } else {
+  if (!props.registering) {
     emit('login', account.value.trim())
+    return
+  }
+
+  submitting.value = true
+  try {
+    const response = await fetch('/api/auth/add', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ account: account.value.trim(), password: password.value }),
+    })
+
+    if (!response.ok) {
+      submitMessage.value = '注册失败，请稍后重试。'
+      return
+    }
+
+    password.value = ''
+    confirmation.value = ''
+    submitted.value = false
+    submitMessage.value = '注册成功，请返回登录。'
+  } catch {
+    submitMessage.value = '无法连接注册服务，请稍后重试。'
+  } finally {
+    submitting.value = false
   }
 }
 </script>
 
 <template>
-  <form ref="form" class="auth-form" novalidate @submit.prevent="submitForm" @input="submitMessage = ''">
+  <form
+    ref="form"
+    class="auth-form"
+    novalidate
+    :aria-busy="submitting"
+    @submit.prevent="submitForm"
+    @input="submitMessage = ''"
+  >
     <div class="field">
       <label for="account">账号</label>
       <input
@@ -56,6 +88,7 @@ async function submitForm() {
         spellcheck="false"
         placeholder="请输入账号"
         required
+        :readonly="submitting"
         :aria-invalid="accountInvalid || undefined"
         :aria-describedby="accountInvalid ? 'account-error' : undefined"
       >
@@ -75,6 +108,7 @@ async function submitForm() {
           spellcheck="false"
           placeholder="请输入密码"
           required
+          :readonly="submitting"
           :aria-invalid="passwordInvalid || undefined"
           :aria-describedby="passwordInvalid ? 'password-error' : undefined"
         >
@@ -101,6 +135,7 @@ async function submitForm() {
         autocomplete="new-password"
         placeholder="请再次输入密码"
         required
+        :readonly="submitting"
         :aria-invalid="Boolean(confirmationError) || undefined"
         :aria-describedby="confirmationError ? 'confirmation-error' : undefined"
       >
@@ -108,7 +143,9 @@ async function submitForm() {
     </div>
 
     <div class="form-actions">
-      <button class="submit-button" type="submit">{{ action }}</button>
+      <button class="submit-button" type="submit" :disabled="submitting">
+        {{ submitting ? '注册中…' : action }}
+      </button>
       <p class="submit-feedback" role="status">{{ submitMessage }}</p>
     </div>
   </form>

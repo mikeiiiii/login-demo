@@ -91,8 +91,8 @@ watch(pageTitle, (title, previousTitle) => {
         </p>
       </section>
 
-      <p class="page-status">
-        {{ registering ? '前端演示' : '演示登录：填写任意账号和密码即可进入首页。' }}
+      <p v-if="!registering" class="page-status">
+        演示登录：填写任意账号和密码即可进入首页。
       </p>
     </div>
   </main>
@@ -293,8 +293,13 @@ button {
   font-weight: 650;
 }
 
-.submit-button:hover {
+.submit-button:hover:not(:disabled) {
   background: #2949b4;
+}
+
+.submit-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
 }
 
 .visibility-button:focus-visible,
